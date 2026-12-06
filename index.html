@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Планировщик</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">Планировщик</div>
+  <input id="search" class="search" type="search" placeholder="Поиск" autocomplete="off" aria-label="Поиск">
+  <div class="filters">
+    <select id="filterCat" aria-label="Категория"></select>
+    <select id="filterPri" aria-label="Важность">
+      <option value="">Любая важность</option>
+      <option value="high">Высокая</option>
+      <option value="mid">Средняя</option>
+      <option value="low">Низкая</option>
+    </select>
+    <select id="filterStatus" aria-label="Статус">
+      <option value="">Все</option>
+      <option value="open">Не выполнено</option>
+      <option value="done">Выполнено</option>
+    </select>
+    <button id="filterReset" class="link" type="button" hidden>Сбросить</button>
+  </div>
+  <div class="menu-wrap">
+    <button id="menuBtn" class="btn ghost" type="button" aria-haspopup="true" aria-expanded="false">Меню</button>
+    <div id="menu" class="menu" hidden>
+      <button type="button" data-menu="cats">Категории</button>
+      <button type="button" data-menu="notify" id="notifyItem">Включить уведомления</button>
+      <hr>
+      <button type="button" data-menu="export">Сохранить копию в файл</button>
+      <button type="button" data-menu="import">Загрузить копию из файла</button>
+      <hr>
+      <button type="button" data-menu="help">Как это работает</button>
+    </div>
+  </div>
+</header>
+
+<div id="storageBanner" class="banner warn" hidden>
+  <span>Браузер не даёт сохранять данные. Записи пропадут после закрытия страницы — сохраните копию в файл.</span>
+</div>
+<div id="backupBanner" class="banner" hidden>
+  <span id="backupText"></span>
+  <span class="spacer"></span>
+  <button type="button" class="btn primary sm" id="backupNow">Сохранить копию</button>
+  <button type="button" class="btn ghost sm" id="backupLater">Позже</button>
+</div>
+
+<main class="layout">
+  <section class="month" aria-label="Календарь">
+    <div class="month-head">
+      <h2 id="monthTitle"></h2>
+      <div class="month-nav">
+        <button type="button" class="btn-icon" id="prevMonth" aria-label="Предыдущий месяц">‹</button>
+        <button type="button" class="btn ghost sm" id="todayBtn">Сегодня</button>
+        <button type="button" class="btn-icon" id="nextMonth" aria-label="Следующий месяц">›</button>
+      </div>
+    </div>
+    <div class="weekdays"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span class="we">Сб</span><span class="we">Вс</span></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <aside class="side" id="side">
+    <div id="overdue" hidden></div>
+    <div id="dayPanel"></div>
+  </aside>
+</main>
+
+<!-- Редактор записи -->
+<dialog id="editor" aria-labelledby="editTitle">
+  <form id="editForm" novalidate>
+    <div class="dlg-head">
+      <h3 id="editTitle">Новая запись</h3>
+      <button type="button" class="btn-icon" data-close aria-label="Закрыть">✕</button>
+    </div>
+    <div class="dlg-body">
+      <div class="seg" role="radiogroup" aria-label="Тип записи">
+        <label><input type="radio" name="etype" value="task" checked><span>Задача</span></label>
+        <label><input type="radio" name="etype" value="event"><span>Событие</span></label>
+      </div>
+      <label class="field"><span>Название</span><input id="fTitle" type="text" maxlength="200" autocomplete="off"></label>
+      <div class="row">
+        <label class="field"><span id="dateLabel">Дата</span><input id="fDate" type="date"></label>
+        <label class="field"><span>Время</span><input id="fTime" type="time"></label>
+        <label class="field" id="endRow"><span>До</span><input id="fEnd" type="time"></label>
+      </div>
+      <div class="row">
+        <label class="field"><span>Важность</span>
+          <select id="fPri">
+            <option value="high">Высокая</option>
+            <option value="mid">Средняя</option>
+            <option value="low">Низкая</option>
+          </select>
+        </label>
+        <label class="field"><span>Категория</span><select id="fCat"></select></label>
+      </div>
+      <div class="row">
+        <label class="field"><span>Повтор</span>
+          <select id="fRepeat">
+            <option value="none">Не повторять</option>
+            <option value="daily">Каждый день</option>
+            <option value="weekdays">По будням</option>
+            <option value="weekly">Каждую неделю</option>
+            <option value="monthly">Каждый месяц</option>
+          </select>
+        </label>
+        <label class="field"><span>Напомнить</span>
+          <select id="fRemind">
+            <option value="none">Не напоминать</option>
+            <option value="at">В момент начала</option>
+            <option value="m10">За 10 минут</option>
+            <option value="m30">За 30 минут</option>
+            <option value="h1">За 1 час</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint" id="repeatHint" hidden>Изменения применяются ко всей серии. Дата — день, с которого начинаются повторы.</p>
+      <label class="field"><span>Заметка</span><textarea id="fNotes" rows="3"></textarea></label>
+      <div class="field">
+        <span>Подпункты</span>
+        <ul id="clList" class="cl"></ul>
+        <div class="cl-add">
+          <input id="clInput" type="text" placeholder="Новый подпункт" autocomplete="off">
+          <button type="button" id="clAdd" class="btn ghost sm">Добавить</button>
+        </div>
+      </div>
+      <p class="error" id="formError" role="alert"></p>
+    </div>
+    <div class="dlg-foot">
+      <button type="button" class="btn danger-ghost" id="deleteBtn">Удалить</button>
+      <span class="spacer"></span>
+      <button type="button" class="btn ghost" data-close>Отмена</button>
+      <button type="submit" class="btn primary">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Категории -->
+<dialog id="catDialog" aria-labelledby="catTitle">
+  <div class="dlg-head">
+    <h3 id="catTitle">Категории</h3>
+    <button type="button" class="btn-icon" data-close aria-label="Закрыть">✕</button>
+  </div>
+  <div class="dlg-body">
+    <ul id="catList" class="cat-list"></ul>
+    <button type="button" class="btn ghost" id="catAdd">+ Добавить категорию</button>
+  </div>
+  <div class="dlg-foot"><span class="spacer"></span><button type="button" class="btn primary" data-close>Готово</button></div>
+</dialog>
+
+<!-- Вопрос с вариантами -->
+<dialog id="choiceDialog" class="small">
+  <div class="dlg-body"><p id="choiceText"></p></div>
+  <div class="dlg-foot choice" id="choiceButtons"></div>
+</dialog>
+
+<!-- Справка -->
+<dialog id="helpDialog" aria-labelledby="helpTitle">
+  <div class="dlg-head">
+    <h3 id="helpTitle">Как это работает</h3>
+    <button type="button" class="btn-icon" data-close aria-label="Закрыть">✕</button>
+  </div>
+  <div class="dlg-body help">
+    <p><b>Где хранятся данные.</b> Только в этом браузере на этом устройстве. На телефоне и на компьютере данные отдельные. Чтобы перенести их, сохраните копию в файл на одном устройстве и загрузите её на другом.</p>
+    <p><b>Перенос на другое устройство или адрес.</b> Записи хранятся отдельно для каждого браузера и каждого адреса страницы: версия, открытая из файла, и версия по ссылке не видят записей друг друга. Чтобы перенести записи, в старой версии выберите «Меню → Сохранить копию в файл», а в новой — «Меню → Загрузить копию из файла». Загрузка заменяет все записи на этом устройстве.</p>
+    <p><b>Резервная копия.</b> Меню → «Сохранить копию в файл». Если очистить историю браузера, данные пропадут, а копия останется. Раз в неделю планировщик напомнит сделать новую.</p>
+    <p><b>Перетаскивание.</b> Возьмитесь за значок ⋮⋮ слева от записи и перетащите её на другой день в календаре. Порядок внутри дня меняется перетаскиванием только у задач без времени: события на весь день всегда вверху, записи со временем стоят по времени, выполненные — в конце. На компьютере можно тащить и саму запись прямо в календаре.</p>
+    <p><b>Повторы.</b> Если перенести один день повторяющейся записи, перенесётся только этот день, серия останется как была.</p>
+    <p><b>Просрочено.</b> Невыполненные задачи из прошлых дней собираются в блок «Просрочено». Оттуда их можно перенести на сегодня, отметить или удалить.</p>
+    <p><b>Напоминания</b> срабатывают, только пока страница открыта (можно свернуть вкладку). Чтобы они всплывали поверх других окон, включите уведомления в меню. Напоминание звучит коротким сигналом. Браузер разрешает звук только после того, как вы хоть раз нажали на страницу, поэтому после открытия планировщика достаточно один раз по нему кликнуть.</p>
+  </div>
+</dialog>
+
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script src="script.js"></script>
+</body>
+</html>
